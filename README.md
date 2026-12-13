@@ -56,7 +56,7 @@ la reunión   → oído (faster-whisper) → traducción (Argos) → voz en espa
 ## Instalar desde el código
 
 ```powershell
-git clone https://github.com/<tu-usuario>/VoxBridge.git
+git clone https://github.com/FW-MechBoy/VoxBridge.git
 cd VoxBridge
 py -3.12 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
