@@ -1,15 +1,38 @@
-<p align="center"><img src="docs/capturas/inicio.png" width="760" alt="Pantalla de inicio de VoxBridge"></p>
+<p align="center"><img src="docs/banner.jpg" width="100%" alt="VoxBridge: Tu voz, sin fronteras."></p>
 
-<h1 align="center">VoxBridge</h1>
-<p align="center"><b>Tu voz, sin fronteras.</b><br>Un puente entre voces y culturas.</p>
+<p align="center"><b>Español</b> · <a href="README.en.md">English</a></p>
 
-VoxBridge traduce tus reuniones en vivo. Hablás en tu idioma y en Teams, Zoom o Meet te escuchan en el idioma de la reunión. Lo que dicen los demás te llega en tu idioma a los auriculares.
+<p align="center">
+  <img alt="Windows 10 y 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b1a14?logo=windows&logoColor=white">
+  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-2b1a14?logo=python&logoColor=white">
+  <img alt="Funciona sin internet" src="https://img.shields.io/badge/funciona-sin%20internet-ff6a3d">
+  <img alt="8 idiomas" src="https://img.shields.io/badge/idiomas-8-e6bd6e">
+  <img alt="Licencia GPL-3.0" src="https://img.shields.io/badge/licencia-GPL--3.0-2b1a14">
+</p>
+
+VoxBridge traduce tus reuniones de **Teams, Zoom o Meet** en vivo. Hablás en tu idioma y la reunión te escucha en el suyo, con una voz natural o con tu propia voz. Lo que dicen los demás te llega traducido a los auriculares.
 
 **Todo corre en tu PC.** No usa internet ni manda tu voz a ningún servidor.
 
+<p align="center"><img src="docs/capturas/inicio.png" width="900" alt="VoxBridge en una reunión en inglés: hablás en español y te escuchan en inglés"></p>
+
+## Qué hace
+
+- **Reunión en vivo:** hablás y escuchás, cada uno en su idioma.
+- **Solo escuchar:** lo que dicen en la reunión te llega en tu idioma. Tu micrófono no se toca.
+- **Solo hablar:** te escuchan en el idioma de la reunión con una voz natural.
+- **Traductor de texto:** escribís, se traduce, y si querés se dice en la reunión.
+- **Tu voz (opcional):** en vez de una voz genérica, la reunión te escucha con tu propia voz, en todos los idiomas.
+- **Tres diseños** para elegir en Ajustes: pantalla completa, tarjetas de colores o un panel chico que queda arriba de la reunión. Con modo claro y oscuro.
+
+<p align="center">
+  <img src="docs/capturas/tarjetas.png" width="620" alt="Diseño de tarjetas: tocás una y arranca">
+  <img src="docs/capturas/panel.png" width="250" alt="Panel chico que queda arriba de la reunión">
+</p>
+
 ## Idiomas
 
-Elegís cualquier par entre estos 8 idiomas: en **Yo hablo en** el tuyo y en **La reunión es en** el de la reunión (por ejemplo, inglés y francés). Toda la pantalla del programa sale en el idioma en que hablás.
+Elegís cualquier par entre estos 8 idiomas: en **Yo hablo en** el tuyo y en **La reunión es en** el de la reunión. Por ejemplo, español e inglés, o inglés y francés.
 
 | Idioma | Saludo | Voces |
 |---|---|---|
@@ -24,28 +47,34 @@ Elegís cualquier par entre estos 8 idiomas: en **Yo hablo en** el tuyo y en **L
 
 Japonés, chino e hindi traducen peor que el resto: conviene usar frases cortas y claras.
 
-## Qué hace
+**Toda la pantalla sale en el idioma en que hablás.** Acá en alemán, japonés, hindi y chino:
 
-- **Reunión en vivo:** hablás y escuchás, cada uno en su idioma.
-- **Solo escuchar:** lo que dicen en la reunión te llega en tu idioma.
-- **Solo hablar:** te escuchan en el idioma de la reunión con una voz natural.
-- **Traductor de texto:** escribís, se traduce, y si querés se dice en la reunión.
-- **Tu voz (opcional):** en vez de una voz genérica, la reunión te escucha con tu propia voz, en todos los idiomas.
-- **Tres diseños** para elegir en Ajustes → Diseño: pantalla completa, tarjetas o un panel chico que queda arriba de la reunión.
-
-<p align="center">
-  <img src="docs/capturas/tarjetas.png" width="560" alt="Diseño de tarjetas">
-  <img src="docs/capturas/panel.png" width="220" alt="Panel chico sobre la reunión">
-</p>
+<p align="center"><img src="docs/capturas/idiomas.png" width="900" alt="La pantalla de VoxBridge en alemán, japonés, hindi y chino"></p>
 
 ## Cómo funciona
 
-```
-tu micrófono → oído (faster-whisper) → traducción (Argos) → voz (Kokoro / Piper) → VB-CABLE → Teams/Zoom/Meet
-la reunión   → oído (faster-whisper) → traducción (Argos) → voz en español    → tus auriculares
+```mermaid
+flowchart LR
+    subgraph hablas [Cuando hablás]
+        direction LR
+        A[Tu micrófono] --> B[Oído<br>faster-whisper] --> C[Traducción<br>Argos] --> D[Voz<br>Kokoro, Piper o la tuya] --> E[VB-CABLE] --> F[Teams, Zoom o Meet]
+    end
+    subgraph hablan [Cuando habla la reunión]
+        direction LR
+        G[Lo que suena<br>en la reunión] --> H[Oído<br>faster-whisper] --> I[Traducción<br>Argos] --> J[Voz en tu idioma] --> K[Tus auriculares]
+    end
 ```
 
-**VB-CABLE** es un micrófono virtual: en la reunión elegís "CABLE Output" como micrófono y ahí sale tu voz traducida.
+**VB-CABLE** es un micrófono virtual: en la reunión elegís "CABLE Output" como micrófono y ahí sale tu voz traducida. Para escuchar no hay que tocar nada en la reunión: VoxBridge oye lo que suena en tus auriculares.
+
+<details>
+<summary><b>Más capturas</b></summary>
+<br>
+<p align="center"><img src="docs/capturas/charla.png" width="860" alt="Conversación: lo que dijiste y lo que te dijeron, con su traducción"></p>
+<p align="center"><img src="docs/capturas/texto.png" width="860" alt="Traductor de texto"></p>
+<p align="center"><img src="docs/capturas/voces.png" width="860" alt="Elegir las voces"></p>
+<p align="center"><img src="docs/capturas/tarjetas_claro.png" width="860" alt="Diseño de tarjetas en modo claro"></p>
+</details>
 
 ## Requisitos
 
@@ -79,12 +108,13 @@ Usa dos motores. Cada uno corre en su propio entorno y como un servidor local qu
 4. Dejá una grabación tuya de unos 25 segundos en `seedvc/ref_lucas_25s.wav`.
 5. Copiá `seedvc/servidor_voz.py` de este repositorio dentro de esa carpeta.
 
-**Portugués, alemán, chino, japonés e hindi: [Chatterbox multilingüe](https://github.com/resemble-ai/chatterbox).** Habla directo con tu voz a partir de la misma grabación.
+**Español, portugués, alemán, chino, japonés e hindi: [Chatterbox multilingüe](https://github.com/resemble-ai/chatterbox).** Habla directo con tu voz a partir de la misma grabación.
 1. Creá el entorno en `voz_multi/env`.
 2. Instalá lo que dice `voz_multi/requirements.txt`.
 
 Cuando esos archivos están, aparece **"Mi voz"** en la lista de voces. La primera vez que la elegís tarda uno o dos minutos en cargar. Mientras carga, el programa espera: nunca habla con otra voz.
 
+> [!IMPORTANT]
 > Usá solamente tu propia voz, o la de alguien que te dio permiso.
 
 ## Armar el instalador
@@ -125,7 +155,3 @@ VoxBridge se apoya en estos proyectos, cada uno con su licencia:
 ## Licencia
 
 [GPL-3.0](LICENSE). Usa Piper y Seed-VC, que son GPL-3.0, así que el conjunto también lo es.
-
----
-
-**English:** VoxBridge is an offline, real-time meeting translator for Windows. Pick any pair of 8 languages (Spanish, English, French, Portuguese, German, Chinese, Japanese, Hindi): you speak yours and the meeting hears you in its language, optionally in your own cloned voice. Everything the meeting says comes back to you in your language, and the whole interface follows your language too. It runs fully on your PC with faster-whisper, Argos Translate, Kokoro and Piper, and uses VB-CABLE as a virtual microphone.
