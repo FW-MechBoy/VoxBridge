@@ -16,7 +16,7 @@ import torch
 from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 
 # cfg, temperatura: los del hindi que elegiste; en 20 frases de prueba fueron los que menos palabras inventaron
-AJUSTES = {"pt": (0.3, 0.4), "de": (0.3, 0.4), "zh": (0.3, 0.4), "ja": (0.3, 0.4), "hi": (0.3, 0.4)}
+AJUSTES = {"pt": (0.3, 0.4), "de": (0.3, 0.4), "zh": (0.3, 0.4), "ja": (0.3, 0.4), "hi": (0.3, 0.4), "es": (0.3, 0.4)}
 
 
 def main(ref, puerto):

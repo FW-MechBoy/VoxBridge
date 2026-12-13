@@ -1,5 +1,5 @@
-"""VoxBridge: traductor de voz local para reuniones (español con inglés, francés, portugués, alemán, chino, japonés
-e hindi). Sin nube, sin claves."""
+"""VoxBridge: traductor de voz local para reuniones. Vos hablás en un idioma y la reunión es en otro (español, inglés,
+francés, portugués, alemán, chino, japonés o hindi). Sin nube, sin claves."""
 from __future__ import annotations
 
 import ctypes
@@ -14,6 +14,9 @@ import tkinter as tk
 import tkinter.font as tkfont
 from pathlib import Path
 from tkinter import messagebox, ttk
+
+import textos
+from textos import T
 
 import sounddevice as sd
 
@@ -51,8 +54,9 @@ MODELOS_OIDO = (["small", "large-v3-turbo"] if os.getenv("TRADUCTOR_WHISPER")
 
 VOCES_ES = {"Alex · hombre": "em_alex", "Santa · hombre, voz grave": "em_santa"}
 
-# idioma de la reunión: nombre, en minúscula, sigla, saludo del dibujo, frase de prueba
+# idiomas: nombre, en minúscula, sigla, saludo del dibujo, frase de prueba
 IDIOMAS = {
+    "es": ("Español", "español", "ES", "Hola", "Hola a todos, un gusto conocerlos. Me alegra estar acá hoy."),
     "en": ("Inglés", "inglés", "EN", "Hello", "Hello everyone, nice to meet you. I'm glad to be here today."),
     "fr": ("Francés", "francés", "FR", "Bonjour", "Bonjour à tous, ravi de vous rencontrer. Je suis content d'être ici."),
     "pt": ("Portugués", "portugués", "PT", "Olá", "Olá a todos, prazer em conhecê-los. Fico feliz de estar aqui hoje."),
@@ -62,6 +66,7 @@ IDIOMAS = {
     "hi": ("Hindi", "hindi", "HI", "नमस्ते", "सभी को नमस्ते, आपसे मिलकर खुशी हुई। आज यहाँ आकर अच्छा लगा।"),
 }
 VOCES_IDIOMA = {
+    "es": VOCES_ES,
     "en": VOCES_EN,
     "fr": {"Siwis · mujer": "ff_siwis"},
     "pt": {"Alex · hombre, Brasil": "pm_alex", "Santa · hombre, Brasil": "pm_santa", "Dora · mujer, Brasil": "pf_dora"},
@@ -71,6 +76,13 @@ VOCES_IDIOMA = {
     "hi": {"Omega · hombre": "hm_omega", "Psi · hombre": "hm_psi", "Alpha · mujer": "hf_alpha"},
 }
 CLON = "Mi voz (entrenada con tu grabación)"
+
+
+def voces_llegada(idioma):
+    """Voces con que te llega la traducción en tu idioma (las voces normales, sin estilos ni tu voz)."""
+    return {k: v for k, v in VOCES_IDIOMA[idioma].items() if not v.startswith("estilo:")}
+
+
 if CLON in VOCES_EN:  # tu voz sirve en todos los idiomas
     for _k, _d in VOCES_IDIOMA.items():
         if _k != "en":
@@ -113,19 +125,20 @@ DISENOS = [
     ("tarjetas", "Ida y vuelta", "Inicio con tarjetas de colores: tocás una y arranca.", ("#0f0f11", "#ff4f6d", "#2f8cff")),
     ("panel", "Panel sobre la reunión", "Una ventanita que flota arriba de Teams, Zoom o Meet.", ("#0b0d10", "#37d1e8", "#f2f5f7")),
 ]
+LETRA_ASIA = {"ja": "Yu Gothic UI", "zh": "Microsoft YaHei UI"}
 LETRAS = {"launcher": ("Bahnschrift SemiBold Condensed", "normal"), "tarjetas": ("Segoe UI Variable Display", "bold"),
           "panel": ("Segoe UI Variable Display", "bold")}
 
 # clave, título, subtítulo, ícono (Segoe Fluent Icons), direcciones que arranca
 MODOS = [
     ("vivo", "Reunión en vivo", "Hablás y escuchás traducido", "", ("sal", "ent")),
-    ("escuchar", "Solo escuchar", "Te llega en español", "", ("ent",)),
+    ("escuchar", "Solo escuchar", "Te llega en {mi}", "", ("ent",)),
     ("hablar", "Solo hablar", "Salís en {n}", "", ("sal",)),
 ]
 DESCRIPCION = {
-    "vivo": "Hablás en español y te escuchan en {n}. Lo que dicen en {n} te llega en español a los auriculares.",
-    "escuchar": "Lo que dicen en {n} en la reunión te llega en español a los auriculares. Tu micrófono no se toca.",
-    "hablar": "Hablás en español y en la reunión te escuchan en {n}, con una voz natural.",
+    "vivo": "Hablás en {mi} y te escuchan en {n}. Lo que dicen en {n} te llega en {mi} a los auriculares.",
+    "escuchar": "Lo que dicen en {n} en la reunión te llega en {mi} a los auriculares. Tu micrófono no se toca.",
+    "hablar": "Hablás en {mi} y en la reunión te escuchan en {n}, con una voz natural.",
 }
 PESTANAS = [("inicio", "Inicio"), ("charla", "Conversación"), ("texto", "Traductor de texto"),
             ("voces", "Voces"), ("ajustes", "Ajustes")]
@@ -149,6 +162,21 @@ def mezclar(a: str, b: str, f: float) -> str:
     ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
     cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
     return "#%02x%02x%02x" % tuple(round(x + (y - x) * max(0.0, min(1.0, f))) for x, y in zip(ca, cb))
+
+
+class VarT(tk.StringVar):
+    """Se ve en el idioma de la pantalla; el programa la lee y la escribe en español."""
+
+    def __init__(self, master=None, value=None):
+        super().__init__(master)
+        if value is not None:
+            self.set(value)
+
+    def get(self):
+        return textos.a_espanol(super().get())
+
+    def set(self, value):
+        return super().set(T(value))
 
 
 class TuVoz:
@@ -198,6 +226,7 @@ class App(tk.Tk):
         self.diseno = self.cfg.get("diseno") if self.cfg.get("diseno") in TEMAS else "launcher"
         self.t = TEMAS[self.diseno][self.tema]
         self._letras: dict[int, tkfont.Font] = {}
+        self._fuentes: dict[tuple, tkfont.Font] = {}  # letras del texto común (cambian con el idioma de la pantalla)
         self.panel = None
         self.subtitulo = None
         self._sub_job = None
@@ -219,14 +248,23 @@ class App(tk.Tk):
                                     ("sal_mon", r"Altavoces \(Logitech|Auricular|Headphone|Headset", "CABLE"),
                                     ("ent_out", r"Altavoces \(Logitech|Auricular|Headphone|Headset", "CABLE")):
             self.v[clave] = tk.StringVar(value=self._inicial(clave, patron, excl))
-        self.idioma = self.cfg.get("idioma") if self.cfg.get("idioma") in IDIOMAS else "en"
+        self.mi = self.cfg.get("mi_idioma") if self.cfg.get("mi_idioma") in IDIOMAS else "es"  # el idioma en que hablás
+        self.idioma = self.cfg.get("idioma") if self.cfg.get("idioma") in IDIOMAS else "en"  # el de la reunión
+        if self.idioma == self.mi:
+            self.idioma = "en" if self.mi != "en" else "es"
+        textos.poner(self.mi)  # la pantalla sale en el idioma en que hablás
+        self.title(T(f"{NOMBRE} · {ESLOGAN}"))
+        self.mi_var = VarT(value=IDIOMAS[self.mi][0])
+        self.voces_llegada = dict(self.cfg.get("voces_llegada") or {})
+        self.voces_llegada.setdefault("es", self.cfg.get("voz_es"))
         self.voces_elegidas = dict(self.cfg.get("voces_reunion") or {})
         self.voces_elegidas.setdefault("en", self.cfg.get("voz_en"))
-        self.idioma_var = tk.StringVar(value=IDIOMAS[self.idioma][0])
-        self._por_idioma = []  # (widget, plantilla) que cambian de texto con el idioma
+        self.idioma_var = VarT(value=IDIOMAS[self.idioma][0])
+        self._por_idioma = {}  # widget: plantilla (o función) que cambia de texto con el idioma
         _v = self.voces_elegidas.get(self.idioma)
-        self.voz_en = tk.StringVar(value=_v if _v in self.voces() else next(iter(self.voces())))
-        self.voz_es = tk.StringVar(value=self.cfg.get("voz_es") if self.cfg.get("voz_es") in VOCES_ES else next(iter(VOCES_ES)))
+        self.voz_en = VarT(value=_v if _v in self.voces() else next(iter(self.voces())))
+        _v = self.voces_llegada.get(self.mi)
+        self.voz_es = VarT(value=_v if _v in voces_llegada(self.mi) else next(iter(voces_llegada(self.mi))))
 
         self.armar_cabecera()
         cuerpo = self.p(tk.Frame(self), bg="fondo")
@@ -252,7 +290,17 @@ class App(tk.Tk):
         return round(n * self.k)
 
     def fuente(self, tam: float, peso: str = "normal", familia: str | None = None):
-        return (familia or "Segoe UI", -self.px(tam), peso)
+        if familia:
+            return (familia, -self.px(tam), peso)
+        clave = (self.px(tam), peso)
+        if clave not in self._fuentes:
+            self._fuentes[clave] = tkfont.Font(self, family=self._familia_texto(), size=-clave[0], weight=peso)
+        return self._fuentes[clave]
+
+    def _familia_texto(self):
+        """Segoe UI; en japonés y chino, una letra hecha para ese idioma (si no, quedan letras separadas)."""
+        fam = LETRA_ASIA.get(textos.ui)
+        return fam if fam in self.familias else "Segoe UI"
 
     def titular(self, tam: float):
         """Letra de títulos del diseño elegido (se actualiza sola al cambiar de diseño)."""
@@ -263,6 +311,8 @@ class App(tk.Tk):
         return self._letras[n]
 
     def _familia_titulos(self):
+        if LETRA_ASIA.get(textos.ui) in self.familias:
+            return LETRA_ASIA[textos.ui], "bold"
         fam, peso = LETRAS[self.diseno]
         if fam not in self.familias:
             fam, peso = "Segoe UI Semibold" if self.diseno == "launcher" else "Segoe UI", peso
@@ -324,17 +374,21 @@ class App(tk.Tk):
             pass
 
     def boton(self, padre, texto, cmd, primario=False, **kw):
-        b = tk.Button(padre, text=texto, command=cmd, relief="flat", bd=0, cursor="hand2", highlightthickness=0,
+        b = tk.Button(padre, command=cmd, relief="flat", bd=0, cursor="hand2", highlightthickness=0,
                       font=self.fuente(14, "bold" if primario else "normal"), padx=self.px(14), pady=self.px(7), **kw)
         if primario:
             self.p(b, bg="acento", fg="sobre", activebackground="acento2", activeforeground="sobre", disabledforeground="suave")
         else:
             self.p(b, bg="campo", fg="texto", activebackground="sel", activeforeground="texto", disabledforeground="suave")
+        if texto:
+            self.por_idioma(b, texto)
         return b
 
     def etiqueta(self, padre, texto="", tam=14, peso="normal", rol="texto", fondo="panel", **kw):
-        return self.p(tk.Label(padre, text=texto, font=self.fuente(tam, peso), anchor="w", justify="left", **kw),
-                      bg=fondo, fg=rol)
+        w = self.p(tk.Label(padre, font=self.fuente(tam, peso), anchor="w", justify="left", **kw), bg=fondo, fg=rol)
+        if texto:
+            self.por_idioma(w, texto)
+        return w
 
     def tarjeta(self, padre, **kw):
         return self.p(tk.Frame(padre, highlightthickness=1, **kw), bg="panel", highlightbackground="linea",
@@ -344,21 +398,37 @@ class App(tk.Tk):
         return VOCES_IDIOMA[self.idioma]
 
     def f(self, plantilla):
-        """Completa {n} (inglés), {N} (Inglés) y {S} (EN) con el idioma de la reunión."""
-        N, n, S = IDIOMAS[self.idioma][:3]
-        return plantilla.format(n=n, N=N, S=S)
+        """El texto en el idioma de la pantalla, con {n} (inglés), {N} (Inglés), {S} (EN) del idioma de la reunión y
+        {mi}, {MN}, {MS} del tuyo. Si es una función, devuelve lo que ella arme."""
+        if callable(plantilla):
+            return plantilla()
+        N, n = textos.nombre(self.idioma)
+        MN, mi = textos.nombre(self.mi)
+        return T(plantilla).format(n=n, N=N, S=IDIOMAS[self.idioma][2], mi=mi, MN=MN, MS=IDIOMAS[self.mi][2])
 
     def por_idioma(self, w, plantilla):
-        self._por_idioma.append((w, plantilla))
+        """Pone el texto y lo anota para cambiarlo cuando cambian los idiomas."""
+        self._por_idioma[w] = plantilla
         w.configure(text=self.f(plantilla))
         return w
 
     def selector_idioma(self, padre, ancho=10):
-        cb = ttk.Combobox(padre, textvariable=self.idioma_var, values=[v[0] for v in IDIOMAS.values()],
+        cb = ttk.Combobox(padre, textvariable=self.idioma_var, values=[T(v[0]) for v in IDIOMAS.values()],
                           state="readonly", width=ancho, font=self.fuente(14))
         cb.bind("<<ComboboxSelected>>", lambda e: self.cambiar_idioma())
         self.cbs.setdefault("idioma", []).append(cb)
         return cb
+
+    def selector_mi(self, padre, ancho=10):
+        cb = ttk.Combobox(padre, textvariable=self.mi_var, values=[T(v[0]) for v in IDIOMAS.values()],
+                          state="readonly", width=ancho, font=self.fuente(14))
+        cb.bind("<<ComboboxSelected>>", lambda e: self.cambiar_mi())
+        self.cbs.setdefault("mi", []).append(cb)
+        return cb
+
+    def pares_texto(self):
+        MN = IDIOMAS[self.mi][0]
+        return [x for k, v in IDIOMAS.items() if k != self.mi for x in (f"{MN} → {v[0]}", f"{v[0]} → {MN}")]
 
     def motor_voz(self, idioma):
         """Sintetizador del idioma; los que no se usaron todavía se cargan al pedirlos."""
@@ -368,16 +438,56 @@ class App(tk.Tk):
 
     def cambiar_idioma(self):
         nuevo = next(k for k, v in IDIOMAS.items() if v[0] == self.idioma_var.get())
-        if nuevo == self.idioma:
+        self.poner_idiomas(self.mi if nuevo != self.mi else self.idioma, nuevo)  # si elegís el tuyo, se intercambian
+
+    def cambiar_mi(self):
+        nuevo = next(k for k, v in IDIOMAS.items() if v[0] == self.mi_var.get())
+        self.poner_idiomas(nuevo, self.idioma if nuevo != self.idioma else self.mi)
+
+    def poner_ui(self, idioma):
+        """Pasa toda la pantalla al idioma en que hablás."""
+        vals = [(v, v.get()) for v in (self.mi_var, self.idioma_var, self.voz_en, self.voz_es, self.sentido)]
+        textos.poner(idioma)
+        for v, valor in vals:
+            v.set(valor)
+        for f in self._fuentes.values():
+            f.configure(family=self._familia_texto())
+        fam, peso = self._familia_titulos()
+        for f in self._letras.values():
+            f.configure(family=fam, weight=peso)
+        self.title(T(f"{NOMBRE} · {ESLOGAN}"))
+        for cb in self.cbs.get("idioma", []) + self.cbs.get("mi", []):
+            cb.configure(values=[T(v[0]) for v in IDIOMAS.values()])
+        self.aviso_texto.configure(text="")
+
+    def poner_idiomas(self, mi, reunion):
+        """Cambia tu idioma y/o el de la reunión: voces, textos y lo que esté andando."""
+        if mi != textos.ui:
+            self.poner_ui(mi)
+        self.idioma_var.set(IDIOMAS[reunion][0])
+        self.mi_var.set(IDIOMAS[mi][0])
+        if (mi, reunion) == (self.mi, self.idioma):
             return
         self.voces_elegidas[self.idioma] = self.voz_en.get()
-        self.idioma = nuevo
+        self.voces_llegada[self.mi] = self.voz_es.get()
+        cambio_mi = mi != self.mi
+        self.mi, self.idioma = mi, reunion
+        nuevo = reunion
         lista = list(self.voces())
         for cb in self.cbs.get("voz_en", []):
-            cb.configure(values=lista)
+            cb.configure(values=[T(x) for x in lista])
         previa = self.voces_elegidas.get(nuevo)
         self.voz_en.set(previa if previa in lista else lista[0])
-        for w, pl in self._por_idioma:
+        llega = list(voces_llegada(mi))
+        for cb in self.cbs.get("voz_es", []):
+            cb.configure(values=[T(x) for x in llega])
+        previa = self.voces_llegada.get(mi)
+        self.voz_es.set(previa if previa in llega else llega[0])
+        if cambio_mi:
+            for cb in self.cbs.get("sentido", []):
+                cb.configure(values=[T(x) for x in self.pares_texto()])
+        self.sentido.set(f"{IDIOMAS[mi][0]} → {IDIOMAS[reunion][0]}")
+        for w, pl in list(self._por_idioma.items()):
             try:
                 w.configure(text=self.f(pl))
             except tk.TclError:
@@ -387,14 +497,17 @@ class App(tk.Tk):
             self.detener_todo()
         if self.motores:
             self.aplicar_voces()
-            m = self.motor_voz(nuevo)
-            threading.Thread(target=lambda: m.sintetizar(IDIOMAS[nuevo][3]), daemon=True).start()  # precalienta
+            m, m2 = self.motor_voz(nuevo), self.motor_voz(mi)
+            threading.Thread(target=lambda: (m.sintetizar(IDIOMAS[nuevo][3]), m2.sintetizar(IDIOMAS[mi][3]),
+                                             self.motores["trad"].traducir("hola", mi, nuevo)), daemon=True).start()
             for c in corriendo:
                 self.alternar(c)
         self.aplicar_tema()
         self.guardar()
 
     def combo(self, padre, clave, valores, var=None, ancho=24):
+        if clave in ("voz_en", "voz_es", "sentido"):
+            valores = [T(x) for x in valores]
         cb = ttk.Combobox(padre, textvariable=var or self.v[clave], values=valores, state="readonly", width=ancho,
                           font=self.fuente(14))
         self.cbs.setdefault(clave, []).append(cb)
@@ -453,7 +566,7 @@ class App(tk.Tk):
         for k, txt in PESTANAS:
             f = self.p(tk.Frame(caja, cursor="hand2"), bg="fondo")
             f.pack(side="left", padx=(0, self.px(22)), fill="y")
-            lab = tk.Label(f, text=txt, font=self.fuente(15, "bold"), cursor="hand2")
+            lab = self.por_idioma(tk.Label(f, font=self.fuente(15, "bold"), cursor="hand2"), txt)
             lab.pack(side="top", expand=True)
             raya = tk.Frame(f, height=self.px(3))
             raya.pack(side="bottom", fill="x")
@@ -479,7 +592,7 @@ class App(tk.Tk):
                 raya.configure(bg=self.t["acento"] if activo else self.t["fondo"])
             self.btn_tema.configure(text="" if self.tema == "oscuro" else "")
             txt, rol = self._estado
-            self.lbl_estado.configure(text=f"●  {txt}", bg=self.t["fondo"], fg=self.t[rol])
+            self.lbl_estado.configure(text=f"●  {T(txt)}", bg=self.t["fondo"], fg=self.t[rol])
             self.lbl_marca.configure(text=NOMBRE.upper() if self.diseno == "launcher" else NOMBRE)
             if self.diseno == "panel":
                 self.btn_panel.pack(side="right", padx=(self.px(10), 0), ipady=self.px(6), before=self.lbl_estado)
@@ -511,7 +624,7 @@ class App(tk.Tk):
             cuadro.pack(side="left", padx=self.px(10), pady=self.px(10), ipady=self.px(6))
             txt = tk.Frame(f, cursor="hand2")
             txt.pack(side="left", fill="x")
-            a = tk.Label(txt, text=tit, font=self.fuente(15, "bold"), anchor="w", cursor="hand2")
+            a = self.por_idioma(tk.Label(txt, font=self.fuente(15, "bold"), anchor="w", cursor="hand2"), tit)
             b = self.por_idioma(tk.Label(txt, font=self.fuente(13), anchor="w", cursor="hand2"), sub)
             a.pack(fill="x")
             b.pack(fill="x")
@@ -595,24 +708,27 @@ class App(tk.Tk):
         ult.pack(fill="x", padx=(0, self.px(20)), pady=(self.px(20), self.px(16)))
         cont = self.p(tk.Frame(ult), bg="panel")
         cont.pack(fill="x", padx=self.px(18), pady=self.px(16))
-        self.p(tk.Label(cont, text="Lo último que se dijo", font=self.titular(22), anchor="w"), bg="panel",
+        self.p(self.por_idioma(tk.Label(cont, font=self.titular(22), anchor="w"), "Lo último que se dijo"), bg="panel",
                fg="texto").pack(fill="x", pady=(0, self.px(8)))
-        self.ult_quien = self.etiqueta(cont, "Todavía nada", 13, "bold", rol="oro")
+        self.ult_quien = self.por_idioma(self.etiqueta(cont, "", 13, "bold", rol="oro"),
+                                         lambda: T(self._ultimo[0]) if self._ultimo else T("Todavía nada"))
         self.ult_quien.pack(fill="x")
-        self.ult_trad = self.etiqueta(cont, "Cuando arranques, acá vas a ver la última frase traducida.", 19, "bold",
-                                      wraplength=self.px(250))
+        self.ult_trad = self.por_idioma(self.etiqueta(cont, "", 19, "bold", wraplength=self.px(240)), lambda: (
+            self._ultimo[1] if self._ultimo else T("Cuando arranques, acá vas a ver la última frase traducida.")))
         self.ult_trad.pack(fill="x", pady=(self.px(2), 0))
-        self.ult_orig = self.etiqueta(cont, "", 13, rol="suave", wraplength=self.px(250))
+        self.ult_orig = self.etiqueta(cont, "", 13, rol="suave", wraplength=self.px(240))
         self.ult_orig.pack(fill="x", pady=(self.px(4), 0))
         self.p(tk.Frame(cont, height=1), bg="linea").pack(fill="x", pady=self.px(12))
-        self.ult_prev = self.etiqueta(cont, "", 13, rol="suave", wraplength=self.px(250))
+        self._previo = None
+        self.ult_prev = self.por_idioma(self.etiqueta(cont, "", 13, rol="suave", wraplength=self.px(240)), lambda: (
+            f"{T(self._previo[0])}: {self._previo[1]}" if self._previo else ""))
         self.ult_prev.pack(fill="x")
 
         est = self.tarjeta(der)
         est.pack(fill="x", padx=(0, self.px(20)))
         cont = self.p(tk.Frame(est), bg="panel")
         cont.pack(fill="x", padx=self.px(18), pady=self.px(16))
-        self.p(tk.Label(cont, text="Estado", font=self.titular(22), anchor="w"), bg="panel",
+        self.p(self.por_idioma(tk.Label(cont, font=self.titular(22), anchor="w"), "Estado"), bg="panel",
                fg="texto").pack(fill="x", pady=(0, self.px(6)))
         self.filas_estado = {}
         for k in ("sal", "ent", "gpu", "cable"):
@@ -633,20 +749,21 @@ class App(tk.Tk):
     def repintar_estado(self):
         t = self.t
         filas = {}
-        for k, nombre, activo_txt in (("sal", "Hablo", self.f("Te escuchan en {n}")), ("ent", "Escucho", "Te llega en español")):
+        for k, nombre, activo_txt in (("sal", T("Hablo"), self.f("Te escuchan en {n}")),
+                                      ("ent", T("Escucho"), self.f("Te llega en {mi}"))):
             on = k in self.dirs
             dem = self.demoras.get(k)
-            sub = (activo_txt + (f", tardó {dem:.1f} s".replace(".", ",") if dem else "")) if on else "Detenido"
+            sub = (activo_txt + (T(", tardó {s} s").format(s=textos.numero(dem)) if dem else "")) if on else T("Detenido")
             filas[k] = ("●", f"{nombre}", sub, "ok" if on else "suave")
         if not hasattr(self, "_gpu"):
             self._gpu = hay_gpu()
         gpu = self._gpu
-        filas["gpu"] = ("✓" if gpu else "•", "Placa de video" if gpu else "Sin placa de video",
-                        "Traduce en poco más de un segundo" if gpu else "Usa el procesador: anda, pero más lento",
+        filas["gpu"] = ("✓" if gpu else "•", T("Placa de video" if gpu else "Sin placa de video"),
+                        T("Traduce en poco más de un segundo" if gpu else "Usa el procesador: anda, pero más lento"),
                         "ok" if gpu else "aviso")
         cable = any("cable" in n.lower() for _, n in self.outs)
-        filas["cable"] = ("✓" if cable else "✗", "Cable virtual conectado" if cable else "Falta el cable virtual",
-                          "La reunión escucha tu voz traducida" if cable else "Instalalo con el instalador para que te escuchen",
+        filas["cable"] = ("✓" if cable else "✗", T("Cable virtual conectado" if cable else "Falta el cable virtual"),
+                          T("La reunión escucha tu voz traducida" if cable else "Instalalo con el instalador para que te escuchen"),
                           "ok" if cable else "error")
         for k, (marca, a, b) in self.filas_estado.items():
             m, ta, tb, rol = filas[k]
@@ -674,15 +791,16 @@ class App(tk.Tk):
         lw = max(2, self.px(4))
         self.redondo(cv, X(56), X(56), X(286), X(196), X(40), outline=t["oro"], width=lw, fill="")
         cv.create_line(X(92), X(194), X(84), X(222), X(116), X(196), fill=t["oro"], width=lw, joinstyle="round")
-        cv.create_text((X(56) + X(286)) / 2, (X(56) + X(196)) / 2, text="Hola", fill=t["oro"],
-                       font=self.titular(60 * s))
+        hola = IDIOMAS[self.mi][3]
+        cv.create_text((X(56) + X(286)) / 2, (X(56) + X(196)) / 2, text=hola, fill=t["oro"],
+                       font=self.titular(60 * s if hola.isascii() else 60 * s * min(1.0, 3.2 / len(hola))))
         self.redondo(cv, X(300), X(128), X(550), X(268), X(40), fill=t["acento"], outline="")
         cv.create_polygon(X(498), X(262), X(530), X(262), X(522), X(292), fill=t["acento"], outline="")
         saludo = IDIOMAS[self.idioma][3]
         tam = 60 * s if saludo.isascii() else 60 * s * min(1.0, 3.2 / len(saludo))
         cv.create_text((X(300) + X(550)) / 2, (X(128) + X(268)) / 2, text=saludo, fill=t["sobre"],
                        font=self.titular(tam))
-        titulo = next(m[1] for m in MODOS if m[0] == self.modo)
+        titulo = T(next(m[1] for m in MODOS if m[0] == self.modo))
         d = cv.create_text(self.px(28), h - self.px(26), anchor="sw", text=self.f(DESCRIPCION[self.modo]), fill=t["suave"],
                            width=min(self.px(520), w - self.px(56)), font=self.fuente(15))
         arriba = cv.bbox(d)[1]
@@ -708,7 +826,7 @@ class App(tk.Tk):
             self.degradado(cv, 0, 0, w, h, r, c1, c2)
             self.esquinas(cv, 0, 0, w, h, r, t["panel"])
             txt, color = "INICIAR", t["sobre"]
-        cv.create_text(w / 2, h / 2, text=txt, fill=color, font=self.titular(30))
+        cv.create_text(w / 2, h / 2, text=T(txt), fill=color, font=self.titular(30))
 
     # ------------------------------------------------------------ dibujos suaves (con PIL, bordes sin serrucho)
     def imagen(self, cv, w, h, r, c1, c2=None):
@@ -816,7 +934,8 @@ class App(tk.Tk):
         tj.pack(fill="x", pady=(0, self.px(14)))
         cont = self.p(tk.Frame(tj), bg="panel")
         cont.pack(fill="x", padx=self.px(18), pady=self.px(14))
-        self.p(tk.Label(cont, text="Diseño", font=self.titular(22), anchor="w"), bg="panel", fg="texto").pack(fill="x")
+        self.p(self.por_idioma(tk.Label(cont, font=self.titular(22), anchor="w"), "Diseño"), bg="panel",
+               fg="texto").pack(fill="x")
         self.etiqueta(cont, "Elegí cómo querés verlo. Funciona igual en los tres.", 13, rol="suave").pack(
             fill="x", pady=(0, self.px(10)))
         fila = self.p(tk.Frame(cont), bg="panel")
@@ -830,9 +949,9 @@ class App(tk.Tk):
             cv.pack(side="left", padx=self.px(12), pady=self.px(12), anchor="n")
             txt = tk.Frame(op, cursor="hand2")
             txt.pack(side="left", fill="both", expand=True, pady=self.px(10), padx=(0, self.px(10)))
-            a = tk.Label(txt, text=nombre, font=self.fuente(15, "bold"), anchor="w", cursor="hand2")
-            b = tk.Label(txt, text=desc, font=self.fuente(12), anchor="w", justify="left", cursor="hand2",
-                         wraplength=self.px(250))
+            a = self.por_idioma(tk.Label(txt, font=self.fuente(15, "bold"), anchor="w", cursor="hand2"), nombre)
+            b = self.por_idioma(tk.Label(txt, font=self.fuente(12), anchor="w", justify="left", cursor="hand2",
+                                         wraplength=self.px(250)), desc)
             a.pack(fill="x")
             b.pack(fill="x")
             for w in (op, cv, txt, a, b):
@@ -860,9 +979,9 @@ class App(tk.Tk):
 
     # ------------------------------------------------------------ Ida y vuelta: inicio con tarjetas
     TARJETAS_INICIO = [
-        ("vivo", "Reunión en vivo", "Hablás y escuchás, cada uno en su idioma", "ES ⇄ {S}", "#ff4f6d", "#ff9a4f", ""),
-        ("escuchar", "Solo escuchar", "Lo que dicen en {n}, en tus auriculares", "{S} → ES", "#2f8cff", "#36d1dc", ""),
-        ("hablar", "Solo hablar", "Te escuchan en {n} con una voz natural", "ES → {S}", "#ff8a2e", "#ffc23d", ""),
+        ("vivo", "Reunión en vivo", "Hablás y escuchás, cada uno en su idioma", "{MS} ⇄ {S}", "#ff4f6d", "#ff9a4f", ""),
+        ("escuchar", "Solo escuchar", "Lo que dicen en {n}, en tus auriculares", "{S} → {MS}", "#2f8cff", "#36d1dc", ""),
+        ("hablar", "Solo hablar", "Te escuchan en {n} con una voz natural", "{MS} → {S}", "#ff8a2e", "#ffc23d", ""),
         ("texto", "Escribir", "Escribís, se traduce y lo decís en la reunión", "Texto", "#2fbf9a", "#2f8cff", ""),
     ]
     ACCESOS = [
@@ -876,7 +995,8 @@ class App(tk.Tk):
         caja.pack(fill="both", expand=True, padx=self.px(28), pady=(self.px(20), self.px(22)))
         hora = time.localtime().tm_hour
         saludo = "Buen día" if 5 <= hora < 13 else ("Buenas tardes" if hora < 20 else "Buenas noches")
-        self.p(tk.Label(caja, text=f"{saludo}, ¿arrancamos?", font=self.titular(30), anchor="w"), bg="fondo",
+        self.p(self.por_idioma(tk.Label(caja, font=self.titular(30), anchor="w"),
+                               lambda: T("{saludo}, ¿arrancamos?").format(saludo=T(saludo))), bg="fondo",
                fg="texto").pack(fill="x")
 
         accesos = self.p(tk.Frame(caja), bg="fondo")
@@ -892,10 +1012,12 @@ class App(tk.Tk):
 
         titular = self.p(tk.Frame(caja), bg="fondo")
         titular.pack(fill="x", pady=(self.px(22), self.px(12)))
-        self.p(tk.Label(titular, text="Empezá con un toque", font=self.titular(22), anchor="w"), bg="fondo",
+        self.p(self.por_idioma(tk.Label(titular, font=self.titular(22), anchor="w"), "Empezá con un toque"), bg="fondo",
                fg="texto").pack(side="left")
         self.selector_idioma(titular, 10).pack(side="right")
         self.etiqueta(titular, "La reunión es en", 14, rol="suave", fondo="fondo").pack(side="right", padx=(0, self.px(10)))
+        self.selector_mi(titular, 10).pack(side="right", padx=(0, self.px(24)))
+        self.etiqueta(titular, "Yo hablo en", 14, rol="suave", fondo="fondo").pack(side="right", padx=(0, self.px(10)))
         fila = self.p(tk.Frame(caja), bg="fondo")
         fila.pack(fill="x")
         fila.columnconfigure((0, 1, 2, 3), weight=1, uniform="c")
@@ -940,7 +1062,7 @@ class App(tk.Tk):
             cv.create_image(0, 0, anchor="nw", image=self.imagen(cv, P(60), P(60), P(8), c1, c2))
             cv.create_text(P(30), P(30), text=ico, fill="#ffffff", font=(self.f_ico, -P(22)))
             f = self.fuente(15, "bold")
-            cv.create_text(P(76), P(30), anchor="w", text=self.recortar(txt, f, w - P(88)), fill=t["texto"], font=f)
+            cv.create_text(P(76), P(30), anchor="w", text=self.recortar(T(txt), f, w - P(88)), fill=t["texto"], font=f)
 
         activo = self.modo if self.dirs else None
         for cv, (k, txt, sub, par, c1, c2, ico) in self.lienzos_tarjetas:
@@ -964,7 +1086,7 @@ class App(tk.Tk):
             else:
                 self.icono_play(cv, x0 + d / 2, y0 + d / 2, P(20), "#141416" if on else "#ffffff", pausa=on)
             ft = self.fuente(16, "bold")
-            cv.create_text(P(14), P(14) + alto_tapa + P(16), anchor="nw", text=self.recortar(txt, ft, w - P(28)),
+            cv.create_text(P(14), P(14) + alto_tapa + P(16), anchor="nw", text=self.recortar(T(txt), ft, w - P(28)),
                            fill=t["texto"], font=ft)
             cv.create_text(P(14), P(14) + alto_tapa + P(42), anchor="nw", text=self.f(sub), fill=t["suave"],
                            font=self.fuente(13), width=w - P(28))
@@ -990,7 +1112,7 @@ class App(tk.Tk):
         cv.tag_bind("play", "<Button-1>", lambda e: self.iniciar_o_detener())
         x = xp - P(14)
         fp = self.fuente(14, "bold")
-        for clave, nombre in (("ent", "Escucho"), ("sal", "Hablo")):
+        for clave, nombre in (("ent", T("Escucho")), ("sal", T("Hablo"))):
             on = clave in self.dirs
             ancho = tkfont.Font(self, font=fp).measure(nombre) + P(34)
             x -= ancho
@@ -1011,10 +1133,10 @@ class App(tk.Tk):
         if self._ultimo:
             quien, trad = self._ultimo
             orig = self.ult_orig.cget("text")
-            arriba = quien + (", traduciendo ahora" if self.dirs else "")
+            arriba = T(quien) + (T(", traduciendo ahora") if self.dirs else "")
         else:
-            arriba, trad, orig = ("Traduciendo ahora" if self.dirs else "Todavía no arrancaste"), \
-                ("Te escucho, hablá cuando quieras." if self.dirs else "Tocá una tarjeta para empezar."), ""
+            arriba, trad, orig = T("Traduciendo ahora" if self.dirs else "Todavía no arrancaste"), \
+                T("Te escucho, hablá cuando quieras." if self.dirs else "Tocá una tarjeta para empezar."), ""
         f1, f2 = self.fuente(13), self.fuente(21, "bold")
         cv.create_text(P(104), P(22), anchor="nw", text=self.recortar(arriba, f1, ancho_txt), fill=t["suave"], font=f1)
         cv.create_text(P(104), P(42), anchor="nw", text=self.recortar(trad, f2, ancho_txt), fill=t["texto"], font=f2)
@@ -1092,7 +1214,7 @@ class App(tk.Tk):
         fichas.columnconfigure((0, 1), weight=1, uniform="f")
         self.pn_fichas = {}
         for i, (clave, nombre, sub, ico) in enumerate((("sal", "Hablo", "Salís en {n}", ""),
-                                                       ("ent", "Escucho", "Te llega en español", ""))):
+                                                       ("ent", "Escucho", "Te llega en {mi}", ""))):
             cv = self.lienzo(fichas, height=P(92), cursor="hand2")
             cv.grid(row=0, column=i, sticky="ew", padx=self.separacion(i, 2, 10))
             cv.bind("<Button-1>", lambda e, c=clave: self.alternar_dir(c))
@@ -1116,7 +1238,7 @@ class App(tk.Tk):
         self.pn_entrada.bind("<Return>", lambda e: self.decir_rapido())
         self.boton(fila, "Decirlo", self.decir_rapido, primario=True).pack(side="left", padx=(P(8), 0))
         self.pn_ayuda = self.por_idioma(self.etiqueta(cont, "", 12, rol="suave", wraplength=P(280)),
-                                        "Escribí en español y se dice en {n} en la reunión.")
+                                        "Escribí en {mi} y se dice en {n} en la reunión.")
         self.pn_ayuda.pack(fill="x", pady=(P(6), 0))
 
         self.p(tk.Frame(cont, height=1), bg="linea").pack(fill="x", pady=(P(12), P(8)))
@@ -1163,7 +1285,7 @@ class App(tk.Tk):
             return
         t, P = self.t, self.px
         txt, rol = self._estado
-        self.pn_estado.configure(text=f"●  {txt}", fg=t[rol])
+        self.pn_estado.configure(text=f"●  {T(txt)}", fg=t[rol])
         self.pn_btn_tema.configure(text="" if self.tema == "oscuro" else "")
         for clave, (cv, nombre, sub, ico) in self.pn_fichas.items():
             w = cv.winfo_width()
@@ -1178,21 +1300,21 @@ class App(tk.Tk):
                 self.redondo(cv, 1, 1, w - 1, P(92) - 1, P(12), fill=t["campo"], outline=t["linea"])
             color = t["sobre"] if on else t["texto"]
             cv.create_text(P(12), P(12), anchor="nw", text=ico, fill=color, font=(self.f_ico, -P(20)))
-            cv.create_text(P(12), P(52), anchor="nw", text=nombre, fill=color, font=self.fuente(16, "bold"))
+            cv.create_text(P(12), P(52), anchor="nw", text=T(nombre), fill=color, font=self.fuente(16, "bold"))
             f = self.fuente(12)
             cv.create_text(P(12), P(72), anchor="nw", text=self.recortar(self.f(sub), f, w - P(20)),
                            fill=color if on else t["suave"], font=f)
         if self._ultimo:
             quien, trad = self._ultimo
-            self.pn_quien.configure(text=quien)
+            self.pn_quien.configure(text=T(quien))
             self.pn_trad.configure(text=trad)
             self.pn_orig.configure(text=self.ult_orig.cget("text"))
         else:
-            self.pn_quien.configure(text="Lo último que se dijo")
-            self.pn_trad.configure(text="Prendé Hablo o Escucho para empezar.")
+            self.pn_quien.configure(text=T("Lo último que se dijo"))
+            self.pn_trad.configure(text=T("Prendé Hablo o Escucho para empezar."))
             self.pn_orig.configure(text="")
         tardo = getattr(self, "_tardo", None)
-        self.pn_pie_der.configure(text=f"Tardó {tardo:.1f} s".replace(".", ",") if tardo else "")
+        self.pn_pie_der.configure(text=T("Tardó {s} s").format(s=textos.numero(tardo)) if tardo else "")
         self.panel.update_idletasks()
         alto = self.panel.winfo_reqheight()
         if self.panel.winfo_height() != alto and self.panel.winfo_ismapped():
@@ -1205,17 +1327,17 @@ class App(tk.Tk):
         destinos = [self.idx("sal_out")] + ([self.idx("sal_mon")] if self.oirme.get() else [])
         destinos = [d for d in destinos if d is not None]
         if not destinos:
-            self.pn_ayuda.configure(text="Elegí el cable de la reunión en Ajustes.")
+            self.pn_ayuda.configure(text=T("Elegí el cable de la reunión en Ajustes."))
             return
         self.aplicar_voces()
-        self.pn_ayuda.configure(text="Traduciendo…")
+        self.pn_ayuda.configure(text=T("Traduciendo…"))
         self.pn_entrada.delete(0, "end")
-        idioma = self.idioma
+        idioma, mi = self.idioma, self.mi
 
         def trabajo():
             try:
-                ingles = self.motores["trad"].traducir(texto, "es", idioma)
-                self.after(0, lambda: self.pn_ayuda.configure(text=f"Diciendo: {ingles}"))
+                ingles = self.motores["trad"].traducir(texto, mi, idioma)
+                self.after(0, lambda: self.pn_ayuda.configure(text=T("Diciendo: {t}").format(t=ingles)))
                 s = self.sint(idioma)
                 audio = s.sintetizar(ingles)
                 hilos = []
@@ -1229,10 +1351,10 @@ class App(tk.Tk):
                     hilos.append(h)
                 for h in hilos:
                     h.join()
-                self.after(0, lambda: self.pn_ayuda.configure(text=f"Dicho: {ingles}"))
+                self.after(0, lambda: self.pn_ayuda.configure(text=T("Dicho: {t}").format(t=ingles)))
             except Exception as e:  # noqa: BLE001
                 msg = str(e)
-                self.after(0, lambda: self.pn_ayuda.configure(text=f"Error: {msg}"))
+                self.after(0, lambda: self.pn_ayuda.configure(text=T("Error: {t}").format(t=T(msg))))
         threading.Thread(target=trabajo, daemon=True).start()
 
     # subtítulo grande abajo de la pantalla (solo con el panel): no se puede tocar, los clics pasan a la reunión
@@ -1263,7 +1385,7 @@ class App(tk.Tk):
                 ctypes.windll.user32.SetWindowLongW(hwnd, -20, ex | 0x80000 | 0x20 | 0x80 | 0x08000000)
             except Exception:  # noqa: BLE001
                 pass
-        self.sb_quien.configure(text=quien, fg=PANEL["oscuro"]["acento"])
+        self.sb_quien.configure(text=T(quien), fg=PANEL["oscuro"]["acento"])
         self.sb_trad.configure(text=trad)
         self.sb_orig.configure(text=orig)
         sb = self.subtitulo
@@ -1288,7 +1410,8 @@ class App(tk.Tk):
         caja.pack(fill="both", expand=True, padx=self.px(24), pady=self.px(20))
         arriba = self.p(tk.Frame(caja), bg="fondo")
         arriba.pack(fill="x", pady=(0, self.px(12)))
-        self.p(tk.Label(arriba, text="Conversación", font=self.titular(34)), bg="fondo", fg="texto").pack(side="left")
+        self.p(self.por_idioma(tk.Label(arriba, font=self.titular(34)), "Conversación"), bg="fondo",
+               fg="texto").pack(side="left")
         self.boton(arriba, "Borrar todo", self.borrar_log).pack(side="right")
         self.etiqueta(caja, "Lo que dijiste y lo que te dijeron, con su traducción.", 14, rol="suave",
                       fondo="fondo").pack(fill="x", pady=(0, self.px(12)))
@@ -1319,13 +1442,12 @@ class App(tk.Tk):
     def armar_texto(self, pag):
         caja = self.p(tk.Frame(pag), bg="fondo")
         caja.pack(fill="both", expand=True, padx=self.px(24), pady=self.px(20))
-        self.p(tk.Label(caja, text="Traductor de texto", font=self.titular(34), anchor="w"), bg="fondo",
+        self.p(self.por_idioma(tk.Label(caja, font=self.titular(34), anchor="w"), "Traductor de texto"), bg="fondo",
                fg="texto").pack(fill="x")
         arriba = self.p(tk.Frame(caja), bg="fondo")
         arriba.pack(fill="x", pady=(self.px(10), self.px(12)))
-        self.sentido = tk.StringVar(value="Español → " + IDIOMAS[self.idioma][0])
-        pares = [x for v in IDIOMAS.values() for x in (f"Español → {v[0]}", f"{v[0]} → Español")]
-        self.combo(arriba, "sentido", pares, self.sentido, 20).pack(side="left")
+        self.sentido = VarT(value=f"{IDIOMAS[self.mi][0]} → {IDIOMAS[self.idioma][0]}")
+        self.combo(arriba, "sentido", self.pares_texto(), self.sentido, 20).pack(side="left")
         self.boton(arriba, "Invertir", self.invertir_texto).pack(side="left", padx=self.px(8))
         self.etiqueta(arriba, "Escribí o pegá el texto y tocá Traducir (o Ctrl+Enter).", 13, rol="suave",
                       fondo="fondo").pack(side="left", padx=self.px(10))
@@ -1359,7 +1481,7 @@ class App(tk.Tk):
         self.aviso_texto.pack(side="left", padx=self.px(12))
 
     def _idiomas_texto(self):
-        codigo = {v[0]: k for k, v in IDIOMAS.items()} | {"Español": "es"}
+        codigo = {v[0]: k for k, v in IDIOMAS.items()}
         de, a = self.sentido.get().split(" → ")
         return codigo[de], codigo[a]
 
@@ -1388,10 +1510,10 @@ class App(tk.Tk):
         if not texto:
             return
         if not self.motores:
-            self.aviso_texto["text"] = "Esperá a que termine de cargar…"
+            self.aviso_texto["text"] = T("Esperá a que termine de cargar…")
             return
         de, a = self._idiomas_texto()
-        self.aviso_texto["text"] = "Traduciendo…"
+        self.aviso_texto["text"] = T("Traduciendo…")
         self.pedido_texto = getattr(self, "pedido_texto", 0) + 1
         mio = self.pedido_texto
 
@@ -1403,7 +1525,7 @@ class App(tk.Tk):
                     self.after(0, lambda: (self._poner_salida(res), self.aviso_texto.configure(text="")))
             except Exception as e:  # noqa: BLE001
                 msg = str(e)
-                self.after(0, lambda: self.aviso_texto.configure(text=f"Error: {msg}"))
+                self.after(0, lambda: self.aviso_texto.configure(text=T("Error: {t}").format(t=T(msg))))
         threading.Thread(target=trabajo, daemon=True).start()
 
     def copiar_texto(self):
@@ -1411,15 +1533,15 @@ class App(tk.Tk):
         if t:
             self.clipboard_clear()
             self.clipboard_append(t)
-            self.aviso_texto["text"] = "Copiado"
+            self.aviso_texto["text"] = T("Copiado")
 
     def decir_texto(self, en_reunion):
         t = self.txt_out.get("1.0", "end").strip()
         if not t or not self.motores:
             return
         _, a = self._idiomas_texto()
-        if en_reunion and a == "es":
-            self.aviso_texto["text"] = "En la reunión se dice en el otro idioma: tocá Invertir."
+        if en_reunion and a == self.mi:
+            self.aviso_texto["text"] = T("En la reunión se dice en el otro idioma: tocá Invertir.")
             return
         destinos = []
         if en_reunion:
@@ -1427,13 +1549,13 @@ class App(tk.Tk):
             if self.oirme.get():
                 destinos.append(self.idx("sal_mon"))
         else:
-            destinos.append(self.idx("sal_mon" if a != "es" else "ent_out"))
+            destinos.append(self.idx("sal_mon" if a != self.mi else "ent_out"))
         destinos = [d for d in destinos if d is not None]
         if not destinos:
-            self.aviso_texto["text"] = "Elegí los dispositivos en Ajustes."
+            self.aviso_texto["text"] = T("Elegí los dispositivos en Ajustes.")
             return
         self.aplicar_voces()
-        self.aviso_texto["text"] = "Generando voz…"
+        self.aviso_texto["text"] = T("Generando voz…")
 
         def hablar():
             try:
@@ -1448,20 +1570,21 @@ class App(tk.Tk):
                     h = threading.Thread(target=tocar, daemon=True)
                     h.start()
                     hilos.append(h)
-                self.after(0, lambda: self.aviso_texto.configure(text="Sonando…"))
+                self.after(0, lambda: self.aviso_texto.configure(text=T("Sonando…")))
                 for h in hilos:
                     h.join()
                 self.after(0, lambda: self.aviso_texto.configure(text=""))
             except Exception as e:  # noqa: BLE001
                 msg = str(e)
-                self.after(0, lambda: self.aviso_texto.configure(text=f"Error: {msg}"))
+                self.after(0, lambda: self.aviso_texto.configure(text=T("Error: {t}").format(t=T(msg))))
         threading.Thread(target=hablar, daemon=True).start()
 
     # ------------------------------------------------------------ voces y ajustes
     def titulo_pagina(self, padre, titulo, sub):
         caja = self.p(tk.Frame(padre), bg="fondo")
         caja.pack(fill="both", expand=True, padx=self.px(24), pady=self.px(20))
-        self.p(tk.Label(caja, text=titulo, font=self.titular(34), anchor="w"), bg="fondo", fg="texto").pack(fill="x")
+        self.p(self.por_idioma(tk.Label(caja, font=self.titular(34), anchor="w"), titulo), bg="fondo",
+               fg="texto").pack(fill="x")
         self.etiqueta(caja, sub, 14, rol="suave", fondo="fondo").pack(fill="x", pady=(0, self.px(16)))
         return caja
 
@@ -1471,7 +1594,7 @@ class App(tk.Tk):
         cont = self.p(tk.Frame(tj), bg="panel")
         cont.pack(fill="x", padx=self.px(18), pady=self.px(14))
         cont.columnconfigure(1, weight=1)
-        self.p(tk.Label(cont, text=titulo, font=self.titular(22), anchor="w"), bg="panel", fg="texto").grid(
+        self.p(self.por_idioma(tk.Label(cont, font=self.titular(22), anchor="w"), titulo), bg="panel", fg="texto").grid(
             row=0, column=0, columnspan=3, sticky="w", pady=(0, self.px(8)))
         return cont
 
@@ -1482,8 +1605,9 @@ class App(tk.Tk):
             extra.grid(row=n, column=2, padx=(self.px(8), 0), pady=self.px(5))
 
     def ayuda(self, cont, n, texto):
-        self.etiqueta(cont, texto, 13, rol="suave", wraplength=self.px(380)).grid(
-            row=n, column=0, columnspan=3, sticky="w", pady=(self.px(6), 0))
+        lb = self.etiqueta(cont, texto, 13, rol="suave", wraplength=self.px(380))
+        lb.grid(row=n, column=0, columnspan=3, sticky="w", pady=(self.px(6), 0))
+        return lb
 
     def armar_voces(self, pag):
         caja = self.titulo_pagina(pag, "Voces", "Elegí cómo te escuchan en la reunión y cómo te llega la traducción.")
@@ -1494,13 +1618,15 @@ class App(tk.Tk):
         cb.bind("<<ComboboxSelected>>", lambda e: self.aplicar_voces())
         self.probar_en = self.boton(c, "Probar", lambda: self.probar_voz(self.idioma), state="disabled")
         self.fila(c, 2, "Así te escuchan", cb, self.probar_en)
-        self.ayuda(c, 3, "Es la voz que sale hacia la reunión cuando hablás en español.")
-        c = self.seccion(caja, "La voz en español")
-        cb = self.combo(c, "voz_es", list(VOCES_ES), self.voz_es, 34)
+        self.por_idioma(self.ayuda(c, 3, ""), "Es la voz que sale hacia la reunión cuando hablás en {mi}.")
+        c = self.seccion(caja, "La voz en {mi}")
+        self.por_idioma(c.grid_slaves(row=0, column=0)[0], "La voz en {mi}")
+        self.fila(c, 1, "Yo hablo en", self.selector_mi(c, 34))
+        cb = self.combo(c, "voz_es", list(voces_llegada(self.mi)), self.voz_es, 34)
         cb.bind("<<ComboboxSelected>>", lambda e: self.aplicar_voces())
-        self.probar_es = self.boton(c, "Probar", lambda: self.probar_voz("es"), state="disabled")
-        self.fila(c, 1, "Así te llega", cb, self.probar_es)
-        self.ayuda(c, 2, "Es la voz que te dice en tus auriculares lo que dicen en la reunión.")
+        self.probar_es = self.boton(c, "Probar", lambda: self.probar_voz(self.mi), state="disabled")
+        self.fila(c, 2, "Así te llega", cb, self.probar_es)
+        self.ayuda(c, 3, "Es la voz que te dice en tus auriculares lo que dicen en la reunión.")
 
     def armar_ajustes(self, pag):
         caja = self.titulo_pagina(pag, "Ajustes", "Diseño, micrófono, auriculares y el cable virtual que usa la reunión.")
@@ -1511,21 +1637,28 @@ class App(tk.Tk):
         izq, der = self.p(tk.Frame(cols), bg="fondo"), self.p(tk.Frame(cols), bg="fondo")
         izq.grid(row=0, column=0, sticky="new", padx=(0, self.px(8)))
         der.grid(row=0, column=1, sticky="new", padx=(self.px(8), 0))
-        c = self.seccion(izq, "Idioma de la reunión")
-        self.fila(c, 1, "La reunión es en", self.selector_idioma(c, 20))
+        c = self.seccion(izq, "Idiomas")
+        par = self.p(tk.Frame(c), bg="panel")  # los dos en una fila, así la página entra entera
+        par.grid(row=1, column=0, columnspan=3, sticky="ew", pady=self.px(5))
+        par.columnconfigure((1, 3), weight=1)
+        self.etiqueta(par, "Yo hablo en", 14).grid(row=0, column=0, padx=(0, self.px(10)))
+        self.selector_mi(par, 6).grid(row=0, column=1, sticky="ew")
+        self.etiqueta(par, "La reunión es en", 14).grid(row=0, column=2, padx=(self.px(20), self.px(10)))
+        self.selector_idioma(par, 6).grid(row=0, column=3, sticky="ew")
         c = self.seccion(izq, "Tu voz hacia la reunión")
         self.fila(c, 1, "Micrófono", self.combo(c, "sal_in", [n for _, n in self.ins], ancho=20))
         self.fila(c, 2, "Salida a la reunión", self.combo(c, "sal_out", [n for _, n in self.outs], ancho=20))
-        chk = self.p(tk.Checkbutton(c, text="Escucharme en", variable=self.oirme, font=self.fuente(14),
+        chk = self.p(tk.Checkbutton(c, variable=self.oirme, font=self.fuente(14),
                                     highlightthickness=0, bd=0, cursor="hand2"),
                      bg="panel", fg="texto", activebackground="panel", activeforeground="texto", selectcolor="campo")
+        self.por_idioma(chk, "Escucharme en")
         chk.grid(row=3, column=0, sticky="w", pady=self.px(5), padx=(0, self.px(16)))
         self.combo(c, "sal_mon", [n for _, n in self.outs], ancho=20).grid(row=3, column=1, sticky="ew", pady=self.px(5))
         self.ayuda(c, 4, "En Teams, Zoom o Meet elegí como micrófono CABLE Output.")
         c = self.seccion(der, "La reunión hacia vos")
         self.fila(c, 1, "Auriculares", self.combo(c, "ent_out", [n for _, n in self.outs], ancho=20))
-        self.ayuda(c, 2, "No hay que tocar nada en la reunión: el traductor escucha lo que suena en tus auriculares y te "
-                         "lo dice en español. Usá auriculares.")
+        self.por_idioma(self.ayuda(c, 2, ""), "No hay que tocar nada en la reunión: el traductor escucha lo que suena en "
+                                              "tus auriculares y te lo dice en {mi}. Usá auriculares.")
         c = self.seccion(der, "Motor")
         self.fila(c, 1, "Modelo de oído", self.combo(c, "modelo", MODELOS_OIDO, self.modelo, 14),
                   self.boton(c, "Recargar", self.cargar))
@@ -1565,19 +1698,20 @@ class App(tk.Tk):
                 except ValueError:
                     total = None
             self.log.configure(state="normal")
-            self.log.insert("end", f"{quien}   {time.strftime('%H:%M')}\n", "quien")
+            self.log.insert("end", f"{T(quien)}   {time.strftime('%H:%M')}\n", "quien")
             self.log.insert("end", f"{original}\n", "orig")
             self.log.insert("end", texto, "trad")
             if total:
-                self.log.insert("end", f"   tardó {total:.1f} s".replace(".", ","), "tiempo")
+                self.log.insert("end", T("   tardó {s} s").format(s=textos.numero(total)), "tiempo")
             self.log.insert("end", "\n\n")
             self.log.see("end")
             self.log.configure(state="disabled")
             if self._ultimo:
+                self._previo = self._ultimo
                 q, tr = self._ultimo
-                self.ult_prev.configure(text=f"{q}: {tr}")
+                self.ult_prev.configure(text=f"{T(q)}: {tr}")
             self._ultimo = (quien, texto)
-            self.ult_quien.configure(text=quien)
+            self.ult_quien.configure(text=T(quien))
             self.ult_trad.configure(text=texto)
             self.ult_orig.configure(text=original)
             if total:
@@ -1596,25 +1730,26 @@ class App(tk.Tk):
         for b in (self.probar_en, self.probar_es):
             b["state"] = "disabled"
         nombre_modelo = self.modelo.get()  # tkinter no se toca desde otros hilos
-        L = self.idioma
+        L, MI = self.idioma, self.mi
 
         def trabajo():
             try:
                 m = {"asr": Reconocedor(nombre_modelo), "trad": Traductor(),
                      "en": Sintetizador("en"), "es": Sintetizador("es")}
-                if L not in m:
-                    m[L] = Sintetizador(L)
-                    m[L].sintetizar(IDIOMAS[L][3])  # carga el lector del idioma antes de la reunión
+                for x in (L, MI):
+                    if x not in m:
+                        m[x] = Sintetizador(x)
+                        m[x].sintetizar(IDIOMAS[x][3])  # carga el lector del idioma antes de la reunión
                 self.after(0, self.listo, m)
             except Exception as e:  # noqa: BLE001
                 msg = str(e)
-                self.after(0, lambda: (self.poner_estado("Error al cargar", "error"), messagebox.showerror("Error", msg)))
+                self.after(0, lambda: (self.poner_estado("Error al cargar", "error"), messagebox.showerror(T("Error"), T(msg))))
         threading.Thread(target=trabajo, daemon=True).start()
 
     def listo(self, m):
         self.motores = m
-        L = self.idioma
-        threading.Thread(target=lambda: (m["trad"].traducir("hola", "es", L), m["trad"].traducir("hola", "es", "en")),
+        L, MI = self.idioma, self.mi
+        threading.Thread(target=lambda: (m["trad"].traducir("hola", MI, L), m["trad"].traducir("hola", L, MI)),
                          daemon=True).start()  # precalienta el traductor
         self.aplicar_voces()
         self.marcar_listo()
@@ -1636,7 +1771,12 @@ class App(tk.Tk):
             if v == "estilo:clon":  # tu voz queda lista para los 7 idiomas: cambiar de idioma no espera
                 self.cargar_clon()
                 self.cargar_multi()
-            self.motores["es"].voz = VOCES_ES[self.voz_es.get()]
+            llega = voces_llegada(self.mi)
+            v2 = llega.get(self.voz_es.get(), next(iter(llega.values())))
+            m2 = self.motor_voz(self.mi)  # la voz con que te llega la traducción
+            m2.estilo = None
+            if ":" not in v2:
+                m2.voz = v2
 
     def sint(self, idioma):
         """Sintetizador a usar: tu voz clonada si está elegida y lista; si no, Kokoro."""
@@ -1685,7 +1825,7 @@ class App(tk.Tk):
             except Exception as e:  # noqa: BLE001
                 msg = str(e)
                 self.after(0, lambda: (self.poner_estado("No cargó tu voz", "error"),
-                                       messagebox.showerror("Tu voz", msg)))
+                                       messagebox.showerror(T("Tu voz"), T(msg))))
             finally:
                 self.cargando_multi = False
         threading.Thread(target=trabajo, daemon=True).start()
@@ -1704,16 +1844,16 @@ class App(tk.Tk):
             except Exception as e:  # noqa: BLE001
                 msg = str(e)
                 self.after(0, lambda: (self.poner_estado("No cargó tu voz", "error"),
-                                       messagebox.showerror("Tu voz", msg)))
+                                       messagebox.showerror(T("Tu voz"), T(msg))))
             finally:
                 self.cargando_clon = False
         threading.Thread(target=trabajo, daemon=True).start()
 
     def probar_voz(self, idioma):
         self.aplicar_voces()
-        dev = self.idx("sal_mon" if idioma != "es" else "ent_out")
+        dev = self.idx("sal_mon" if idioma != self.mi else "ent_out")
         if dev is None:
-            messagebox.showinfo("Probar voz", "Elegí tus auriculares en Ajustes.")
+            messagebox.showinfo(T("Probar voz"), T("Elegí tus auriculares en Ajustes."))
             return
         frase = IDIOMAS[idioma][4] if idioma in IDIOMAS else "Hola a todos, un gusto conocerlos. Me alegra estar acá hoy."
 
@@ -1726,7 +1866,7 @@ class App(tk.Tk):
                     o.write(remuestrear(audio, s.sr, sr).reshape(-1, 1))
             except Exception as e:  # noqa: BLE001
                 msg = str(e)
-                self.after(0, lambda: messagebox.showerror("Error", msg))
+                self.after(0, lambda: messagebox.showerror(T("Error"), T(msg)))
         threading.Thread(target=hablar, daemon=True).start()
 
     # ------------------------------------------------------------ direcciones
@@ -1740,21 +1880,21 @@ class App(tk.Tk):
         else:
             e, s = self.idx("sal_in"), self.idx("sal_out")
         if e is None or s is None:
-            messagebox.showwarning("Faltan dispositivos", "Elegí el micrófono, los auriculares y el cable en Ajustes.")
+            messagebox.showwarning(T("Faltan dispositivos"), T("Elegí el micrófono, los auriculares y el cable en Ajustes."))
             return False
         if clave == "sal" and "cable" in self.v["sal_in"].get().lower():
-            messagebox.showwarning("Ojo", "El micrófono no puede ser un cable virtual (se arma un bucle).")
+            messagebox.showwarning(T("Ojo"), T("El micrófono no puede ser un cable virtual (se arma un bucle)."))
             return False
         try:
             self.aplicar_voces()
-            de, a = ("es", self.idioma) if clave == "sal" else (self.idioma, "es")
+            de, a = (self.mi, self.idioma) if clave == "sal" else (self.idioma, self.mi)
             mon = self.idx("sal_mon") if (clave == "sal" and self.oirme.get()) else None
             d = Direccion("Yo" if clave == "sal" else "Reunión", e, s, de, a,
                           self.motores["asr"], self.motores["trad"], self.sint(a), self.mostrar, monitor=mon,
                           silencio_ms=600 if clave == "ent" else 300)
             d.iniciar()
         except Exception as ex:  # noqa: BLE001
-            messagebox.showerror("Error", str(ex))
+            messagebox.showerror(T("Error"), T(str(ex)))
             return False
         self.dirs[clave] = d
         self.actualizar_ui()
@@ -1784,8 +1924,11 @@ class App(tk.Tk):
         BASE.mkdir(parents=True, exist_ok=True)
         cfg = {k: v.get() for k, v in self.v.items()}
         self.voces_elegidas[self.idioma] = self.voz_en.get()
-        cfg.update(idioma=self.idioma, voces_reunion=self.voces_elegidas, modelo=self.modelo.get(),
-                   voz_en=self.voces_elegidas.get("en") or self.voz_en.get(), voz_es=self.voz_es.get(),
+        self.voces_llegada[self.mi] = self.voz_es.get()
+        cfg.update(idioma=self.idioma, voces_reunion=self.voces_elegidas, modelo=self.modelo.get(), mi_idioma=self.mi,
+                   voces_llegada=self.voces_llegada,
+                   voz_en=self.voces_elegidas.get("en") or self.voz_en.get(),
+                   voz_es=self.voces_llegada.get("es") or self.voz_es.get(),
                    oirme=bool(self.oirme.get()), tema=self.tema, modo=self.modo, diseno=self.diseno)
         CONFIG.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), "utf-8")
 

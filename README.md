@@ -3,16 +3,17 @@
 <h1 align="center">VoxBridge</h1>
 <p align="center"><b>Tu voz, sin fronteras.</b><br>Un puente entre voces y culturas.</p>
 
-VoxBridge traduce tus reuniones en vivo. Hablás en español y en Teams, Zoom o Meet te escuchan en el idioma de la reunión. Lo que dicen los demás te llega en español a los auriculares.
+VoxBridge traduce tus reuniones en vivo. Hablás en tu idioma y en Teams, Zoom o Meet te escuchan en el idioma de la reunión. Lo que dicen los demás te llega en tu idioma a los auriculares.
 
 **Todo corre en tu PC.** No usa internet ni manda tu voz a ningún servidor.
 
 ## Idiomas
 
-Vos hablás en español. La reunión puede ser en:
+Elegís cualquier par entre estos 8 idiomas: en **Yo hablo en** el tuyo y en **La reunión es en** el de la reunión (por ejemplo, inglés y francés). Toda la pantalla del programa sale en el idioma en que hablás.
 
 | Idioma | Saludo | Voces |
 |---|---|---|
+| Español | Hola | Kokoro |
 | Inglés | Hello | Kokoro (varias) |
 | Francés | Bonjour | Kokoro |
 | Portugués | Olá | Kokoro |
@@ -26,10 +27,10 @@ Japonés, chino e hindi traducen peor que el resto: conviene usar frases cortas 
 ## Qué hace
 
 - **Reunión en vivo:** hablás y escuchás, cada uno en su idioma.
-- **Solo escuchar:** lo que dicen en la reunión te llega en español.
+- **Solo escuchar:** lo que dicen en la reunión te llega en tu idioma.
 - **Solo hablar:** te escuchan en el idioma de la reunión con una voz natural.
 - **Traductor de texto:** escribís, se traduce, y si querés se dice en la reunión.
-- **Tu voz (opcional):** en vez de una voz genérica, la reunión te escucha con tu propia voz, en los 7 idiomas.
+- **Tu voz (opcional):** en vez de una voz genérica, la reunión te escucha con tu propia voz, en todos los idiomas.
 - **Tres diseños** para elegir en Ajustes → Diseño: pantalla completa, tarjetas o un panel chico que queda arriba de la reunión.
 
 <p align="center">
@@ -127,4 +128,4 @@ VoxBridge se apoya en estos proyectos, cada uno con su licencia:
 
 ---
 
-**English:** VoxBridge is an offline, real-time meeting translator for Windows. You speak Spanish and the meeting hears you in English, French, Portuguese, German, Chinese, Japanese or Hindi, optionally in your own cloned voice. Everything the meeting says comes back to you in Spanish. It runs fully on your PC with faster-whisper, Argos Translate, Kokoro and Piper, and uses VB-CABLE as a virtual microphone.
+**English:** VoxBridge is an offline, real-time meeting translator for Windows. Pick any pair of 8 languages (Spanish, English, French, Portuguese, German, Chinese, Japanese, Hindi): you speak yours and the meeting hears you in its language, optionally in your own cloned voice. Everything the meeting says comes back to you in your language, and the whole interface follows your language too. It runs fully on your PC with faster-whisper, Argos Translate, Kokoro and Piper, and uses VB-CABLE as a virtual microphone.

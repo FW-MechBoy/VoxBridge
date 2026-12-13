@@ -292,7 +292,7 @@ def iniciar_servidor_clon(esperar_s: int = 420):
 
 # ---------------------------------------------------------------- Tu voz directa (portugués, alemán, chino, japonés, hindi)
 MULTI_PUERTO = 8766
-IDIOMAS_MULTI = ("pt", "de", "zh", "ja", "hi")  # en inglés y francés sigue la conversión de arriba
+IDIOMAS_MULTI = ("pt", "de", "zh", "ja", "hi", "es")  # en inglés y francés sigue la conversión de arriba
 
 
 def recortar_cola(audio: np.ndarray, sr: int, texto: str, asr, idioma: str) -> np.ndarray:
