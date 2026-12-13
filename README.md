@@ -53,17 +53,7 @@ Japonés, chino e hindi traducen peor que el resto: conviene usar frases cortas 
 
 ## Cómo funciona
 
-```mermaid
-flowchart LR
-    subgraph hablas [Cuando hablás]
-        direction LR
-        A[Tu micrófono] --> B[Oído<br>faster-whisper] --> C[Traducción<br>Argos] --> D[Voz<br>Kokoro, Piper o la tuya] --> E[VB-CABLE] --> F[Teams, Zoom o Meet]
-    end
-    subgraph hablan [Cuando habla la reunión]
-        direction LR
-        G[Lo que suena<br>en la reunión] --> H[Oído<br>faster-whisper] --> I[Traducción<br>Argos] --> J[Voz en tu idioma] --> K[Tus auriculares]
-    end
-```
+<p align="center"><img src="docs/como_funciona.png" width="900" alt="Cuando hablás: tu micrófono, oído, traducción, voz, VB-CABLE y la reunión. Cuando habla la reunión: lo que suena, oído, traducción, voz en tu idioma y tus auriculares."></p>
 
 **VB-CABLE** es un micrófono virtual: en la reunión elegís "CABLE Output" como micrófono y ahí sale tu voz traducida. Para escuchar no hay que tocar nada en la reunión: VoxBridge oye lo que suena en tus auriculares.
 

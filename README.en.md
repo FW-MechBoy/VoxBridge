@@ -53,17 +53,7 @@ Japanese, Chinese and Hindi translate less accurately than the rest: short, clea
 
 ## How it works
 
-```mermaid
-flowchart LR
-    subgraph you [When you speak]
-        direction LR
-        A[Your microphone] --> B[Speech recognition<br>faster-whisper] --> C[Translation<br>Argos] --> D[Voice<br>Kokoro, Piper or yours] --> E[VB-CABLE] --> F[Teams, Zoom or Meet]
-    end
-    subgraph them [When the meeting speaks]
-        direction LR
-        G[Meeting audio] --> H[Speech recognition<br>faster-whisper] --> I[Translation<br>Argos] --> J[Voice in your language] --> K[Your headphones]
-    end
-```
+<p align="center"><img src="docs/como_funciona_en.png" width="900" alt="When you speak: your microphone, speech recognition, translation, voice, VB-CABLE and the meeting. When the meeting speaks: meeting audio, speech recognition, translation, voice in your language and your headphones."></p>
 
 **VB-CABLE** is a virtual microphone: in the meeting, pick "CABLE Output" as your microphone and your translated voice comes out there. Listening needs no setup in the meeting: VoxBridge hears whatever plays in your headphones.
 
