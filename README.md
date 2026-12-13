@@ -25,10 +25,7 @@ VoxBridge traduce tus reuniones de **Teams, Zoom o Meet** en vivo. Hablás en tu
 - **Tu voz (opcional):** en vez de una voz genérica, la reunión te escucha con tu propia voz, en todos los idiomas.
 - **Tres diseños** para elegir en Ajustes: pantalla completa, tarjetas de colores o un panel chico que queda arriba de la reunión. Con modo claro y oscuro.
 
-<p align="center">
-  <img src="docs/capturas/tarjetas.png" width="620" alt="Diseño de tarjetas: tocás una y arranca">
-  <img src="docs/capturas/panel.png" width="250" alt="Panel chico que queda arriba de la reunión">
-</p>
+<p align="center"><img src="docs/capturas/disenos.png" width="860" alt="Diseño de tarjetas y el panel chico que queda arriba de la reunión"></p>
 
 ## Idiomas
 

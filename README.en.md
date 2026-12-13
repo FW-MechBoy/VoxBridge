@@ -25,10 +25,7 @@ VoxBridge translates your **Teams, Zoom or Meet** calls live. You speak your lan
 - **Your voice (optional):** instead of a stock voice, the meeting hears you in your own voice, in every language.
 - **Three designs** to pick from in Settings: full window, colorful cards, or a small panel that stays on top of the meeting. Light and dark mode.
 
-<p align="center">
-  <img src="docs/capturas/tarjetas_en.png" width="620" alt="Cards design: tap one and it starts">
-  <img src="docs/capturas/panel_en.png" width="250" alt="Small panel that stays on top of the meeting">
-</p>
+<p align="center"><img src="docs/capturas/disenos_en.png" width="860" alt="Cards design and the small panel that stays on top of the meeting"></p>
 
 ## Languages
 
