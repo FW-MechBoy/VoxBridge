@@ -1,0 +1,24 @@
+# Programa principal (Python 3.12, Windows). Versiones con las que se probó.
+faster-whisper==1.2.1
+argostranslate==1.11.0
+kokoro-onnx==0.6.1
+piper-tts==1.9.0
+sounddevice==0.5.6
+soundfile==0.14.0
+numpy
+PyAudioWPatch==0.2.12.9
+# Placa NVIDIA (opcional, para que el oído sea rápido)
+nvidia-cublas-cu12
+nvidia-cudnn-cu12
+# Chino y japonés bien pronunciados
+misaki==0.9.4
+jieba==0.42.1
+pypinyin==0.55.0
+pypinyin-dict==0.9.0
+cn2an==0.5.24
+ordered-set==4.1.0
+pyopenjtalk-plus==0.4.1.post10
+fugashi==1.5.2
+unidic-lite==1.0.8
+jaconv==0.5.0
+mojimoji==0.0.13

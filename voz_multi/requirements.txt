@@ -1,0 +1,3 @@
+# Entorno aparte para "tu voz" en portugués, alemán, chino, japonés e hindi (Chatterbox multilingüe).
+# Instalar torch con CUDA primero:  pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+chatterbox-tts==0.1.7

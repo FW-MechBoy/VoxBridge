@@ -1,0 +1,33 @@
+# Entornos y cachés
+.venv/
+.venv-tts/
+env/
+__pycache__/
+*.pyc
+
+# Tu voz y modelos: nunca se suben
+*.wav
+*.mp3
+*.flac
+*.pth
+*.pt
+*.onnx
+*.bin
+seedvc/*
+!seedvc/servidor_voz.py
+muestras_mi_voz/
+voz/
+
+# Lo que arma el instalador
+paquete/build*/
+paquete/dist/
+paquete/inst_*/
+paquete/Instalador/
+paquete/prueba_cfg/
+*.zip
+*.exe
+
+# Varios
+*.log
+*_respaldo*.py
+respaldo_*/

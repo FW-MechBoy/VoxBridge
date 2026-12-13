@@ -1,0 +1,104 @@
+VOXBRIDGE  ·  Tu voz, sin fronteras  ·  traductor de reuniones que funciona en tu PC
+=====================================================================================
+
+Vos hablás en español y en la reunión te escuchan en inglés, francés, portugués, alemán,
+chino, japonés o hindi. Lo que dicen en la reunión te llega en español a los auriculares.
+Funciona sin internet y sin cuentas. Lo que hablás no sale de tu computadora.
+
+
+1) CÓMO INSTALARLO
+------------------
+- Descomprimí el zip completo (clic derecho → "Extraer todo…").
+- Abrí  "Instalar VoxBridge.exe"  y tocá "Instalar".
+  Deja accesos directos en el menú Inicio y en el escritorio.
+- Si Windows muestra "Windows protegió su PC": tocá "Más información" → "Ejecutar de todas formas".
+- Si dejaste marcada la opción de VB-CABLE, Windows pide permiso de administrador.
+  Aceptá, seguí su instalador ("Install Driver") y después REINICIÁ la PC.
+- La primera vez que abrís VoxBridge tarda entre 10 y 30 segundos.
+  Cuando arriba a la derecha diga "Listo, sin internet", ya está.
+- Para desinstalarlo: Configuración → Aplicaciones → "VoxBridge" → Desinstalar.
+
+
+2) ANTES DE LA REUNIÓN: ELEGÍ EL IDIOMA
+---------------------------------------
+"La reunión es en" está en la pantalla de inicio, en el panel flotante, en Voces y en Ajustes.
+Elegí el idioma que hablan los demás: Inglés, Francés, Portugués, Alemán, Chino, Japonés o Hindi.
+Vos seguís hablando en español. Se puede cambiar en cualquier momento, aunque esté traduciendo.
+
+Si te hablan en inglés con acento (de la India, por ejemplo), dejá "Inglés": lo entiende bien.
+
+
+3) CÓMO SE USA
+--------------
+  • Reunión en vivo
+      Hablás en español y te escuchan en el idioma elegido. Lo que dicen te llega
+      en español a los auriculares. Para que te escuchen hace falta VB-CABLE (punto 5).
+
+  • Solo escuchar
+      Lo que dicen en la reunión te llega en español. No hay que configurar nada
+      en Teams, Zoom ni Meet, y tu micrófono no se toca.
+
+  • Solo hablar
+      Hablás en español y la reunión te escucha en el idioma elegido.
+
+  • Traductor de texto
+      Elegí el par de idiomas (por ejemplo "Español → Japonés"), escribí o pegá un texto
+      y tocá Traducir (o Ctrl+Enter). "Copiar traducción" la deja lista para el chat o un mail.
+      "Decirlo en la reunión" lo dice en voz alta por el micrófono de la reunión.
+
+Arriba tenés también:
+  • Conversación: todo lo que se dijo, con su traducción.
+  • Voces: elegís la voz de cada idioma y la probás con "Probar".
+  • Ajustes: diseño, idioma, micrófono, auriculares, cable virtual y modelo de oído.
+  • El botón del sol o la luna, arriba a la derecha, cambia entre modo oscuro y claro.
+
+
+4) TRES DISEÑOS (Ajustes → Diseño)
+----------------------------------
+Funcionan igual, cambia cómo se ve. Cada uno elige el suyo:
+  • Launcher: un botón grande INICIAR y los modos a la izquierda.
+  • Ida y vuelta: tarjetas de colores; tocás una y arranca.
+  • Panel sobre la reunión: una ventanita que flota arriba de Teams, Zoom o Meet, con
+    los botones Hablo y Escucho y un campo para escribir algo y decirlo en la reunión.
+    Lo que dicen aparece además como subtítulo abajo de la pantalla.
+    El botón de las flechas abre la ventana completa, y el mismo botón en la ventana
+    vuelve al panel.
+
+
+5) VB-CABLE (micrófono virtual para que la reunión escuche tu traducción)
+------------------------------------------------------------------------
+El instalador lo trae y lo instala con su instalador oficial, sin modificar.
+VB-CABLE es de VB-Audio Software · origen: www.vb-cable.com
+VB-CABLE es donationware: las donaciones son bienvenidas.
+
+Ya instalado:
+  • En VoxBridge, en Ajustes → "Salida a la reunión", elegí  "CABLE Input".
+  • En Teams / Zoom / Meet, elegí como MICRÓFONO:  "CABLE Output".
+  • En la pantalla de inicio (diseño Launcher), "Estado" te avisa si el cable está conectado.
+
+Si no lo instalaste con el instalador: abrí la carpeta VBCABLE_Driver_Pack46 del zip,
+clic derecho en "VBCABLE_Setup_x64.exe" → "Ejecutar como administrador" → "Install Driver",
+y reiniciá la PC. Si en tu empresa no podés instalar programas, pedíselo a soporte técnico.
+
+
+6) CONSEJOS
+-----------
+  • Usá auriculares (si usás parlantes, el traductor se escucha a sí mismo).
+  • Hablá en frases cortas y hacé una pausa: la traducción sale cuando dejás de hablar.
+  • "Modelo de oído" (en Ajustes):
+      - large-v3-turbo: el más preciso. Recomendado si tu PC tiene placa de video NVIDIA.
+      - small: más liviano, para PCs sin placa NVIDIA. Se elige solo.
+  • El español sale con expresiones argentinas (vos, tenés, celular, auto…).
+  • Inglés, francés, portugués y alemán traducen mejor que chino, japonés e hindi:
+    en esos tres, hablá con frases simples y directas.
+
+
+7) SI ALGO NO ANDA
+------------------
+  • No aparece tu micrófono o tus auriculares: en Ajustes tocá "Buscar dispositivos de nuevo".
+  • La reunión no te escucha: revisá que en la reunión el micrófono sea "CABLE Output".
+  • Sigue sin andar: mandá el archivo
+        %APPDATA%\VoxBridge\registro.txt
+    (pegá esa ruta en la barra del Explorador de archivos) a quien te pasó el programa.
+
+Requisitos: Windows 10 u 11 de 64 bits · unos 8 GB libres en el disco.
