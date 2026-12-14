@@ -25,6 +25,9 @@ Funciona sin internet y sin cuentas. Lo que hablás no sale de tu computadora.
 Elegí el idioma que hablan los demás: Inglés, Francés, Portugués, Alemán, Chino, Japonés o Hindi.
 Vos seguís hablando en español. Se puede cambiar en cualquier momento, aunque esté traduciendo.
 
+¿No hablás español? En "Yo hablo en" (pantalla de inicio y Ajustes) elegí tu idioma: sirve
+cualquier par entre los 8 (por ejemplo inglés y francés), y toda la pantalla pasa a tu idioma.
+
 Si te hablan en inglés con acento (de la India, por ejemplo), dejá "Inglés": lo entiende bien.
 
 
