@@ -16,14 +16,23 @@ SR = 16000
 BLOQUE = 480  # 30 ms
 
 
+def abrir_salida(dispositivo: int, sr_voz: int):
+    """Abre la salida a la frecuencia de la voz y deja que Windows la convierta: queda limpia.
+    Estirarla a mano (interpolar) la dejaba metálica. Si el dispositivo no acepta esa frecuencia, se estira como antes."""
+    try:
+        return sd.OutputStream(samplerate=sr_voz, channels=1, device=dispositivo, dtype="float32"), sr_voz
+    except Exception:  # noqa: BLE001
+        sr = int(sd.query_devices(dispositivo)["default_samplerate"])
+        return sd.OutputStream(samplerate=sr, channels=1, device=dispositivo, dtype="float32"), sr
+
+
 class Reproductor:
     """Reproduce trozos de audio en cuanto llegan, sin esperar a que esté todo."""
 
     def __init__(self, dispositivo: int, sr_origen: int):
         self.sr_origen = sr_origen
-        self.sr = int(sd.query_devices(dispositivo)["default_samplerate"])
         self.cola: queue.Queue = queue.Queue()
-        self.stream = sd.OutputStream(samplerate=self.sr, channels=1, device=dispositivo, dtype="float32")
+        self.stream, self.sr = abrir_salida(dispositivo, sr_origen)
         self.stream.start()
         self.hilo = threading.Thread(target=self._correr, daemon=True)
         self.hilo.start()
@@ -115,15 +124,17 @@ class Direccion:
                 t2 = time.time()
                 self.reproduciendo = True
                 # se habla por frases: la primera ya suena mientras se prepara la siguiente
-                reps = [Reproductor(self.salida, self.tts.sr)]
-                if self.monitor is not None:
-                    reps.append(Reproductor(self.monitor, self.tts.sr))
+                reps = []
                 partes = [p for p in re.split(r"(?<=[.!?;:])\s+", traducido.strip()) if p] or [traducido]
                 t_voz = None
                 for p in partes:
                     audio_p = self.tts.sintetizar(p)
                     if t_voz is None:
                         t_voz = time.time() - t2
+                        # recién ahora se sabe a qué frecuencia sale la voz (tu voz sale a 22050, no a 24000)
+                        reps = [Reproductor(self.salida, self.tts.sr)]
+                        if self.monitor is not None:
+                            reps.append(Reproductor(self.monitor, self.tts.sr))
                     for r in reps:
                         r.poner(audio_p)
                 self.al_texto(self.nombre, texto,

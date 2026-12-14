@@ -20,7 +20,7 @@ from textos import T
 
 import sounddevice as sd
 
-from direccion import Direccion
+from direccion import Direccion, abrir_salida
 from motores import (BASE, IDIOMAS_MULTI, hay_gpu, Reconocedor, Sintetizador, SintetizadorClon, SintetizadorMulti,
                      Traductor, iniciar_servidor_clon, iniciar_servidor_multi, remuestrear)
 
@@ -185,13 +185,17 @@ class TuVoz:
     def __init__(self, app, idioma):
         self.app, self.idioma = app, idioma
         self.voz, self.estilo = None, None
+        self._sr = None  # la frecuencia del último audio: la voz convertida sale a 22050, no a 24000
 
     @property
     def sr(self):
-        return self.app.esperar_tu_voz(self.idioma).sr
+        return self._sr or self.app.esperar_tu_voz(self.idioma).sr
 
     def sintetizar(self, texto):
-        return self.app.esperar_tu_voz(self.idioma).sintetizar(texto)
+        s = self.app.esperar_tu_voz(self.idioma)
+        audio = s.sintetizar(texto)
+        self._sr = s.sr
+        return audio
 
 
 class App(tk.Tk):
@@ -1343,8 +1347,8 @@ class App(tk.Tk):
                 hilos = []
                 for d in destinos:
                     def tocar(d=d):
-                        sr = int(sd.query_devices(d)["default_samplerate"])
-                        with sd.OutputStream(samplerate=sr, channels=1, device=d, dtype="float32") as o:
+                        o, sr = abrir_salida(d, s.sr)
+                        with o:
                             o.write(remuestrear(audio, s.sr, sr).reshape(-1, 1))
                     h = threading.Thread(target=tocar, daemon=True)
                     h.start()
@@ -1564,8 +1568,8 @@ class App(tk.Tk):
                 hilos = []
                 for d in destinos:
                     def tocar(d=d):
-                        sr = int(sd.query_devices(d)["default_samplerate"])
-                        with sd.OutputStream(samplerate=sr, channels=1, device=d, dtype="float32") as o:
+                        o, sr = abrir_salida(d, s.sr)
+                        with o:
                             o.write(remuestrear(audio, s.sr, sr).reshape(-1, 1))
                     h = threading.Thread(target=tocar, daemon=True)
                     h.start()
@@ -1861,8 +1865,8 @@ class App(tk.Tk):
             try:
                 s = self.sint(idioma)
                 audio = s.sintetizar(frase)
-                sr = int(sd.query_devices(dev)["default_samplerate"])
-                with sd.OutputStream(samplerate=sr, channels=1, device=dev, dtype="float32") as o:
+                o, sr = abrir_salida(dev, s.sr)
+                with o:
                     o.write(remuestrear(audio, s.sr, sr).reshape(-1, 1))
             except Exception as e:  # noqa: BLE001
                 msg = str(e)
